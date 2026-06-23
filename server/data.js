@@ -91,47 +91,6 @@ export const mockPayrollHistory = [
   }
 ];
 
-export const mockOcrByEmployee = {
-  'emp-001': {
-    employeeId: 'emp-001',
-    month: 'June 2026',
-    payslipFields: {
-      basicSalary: 50000,
-      hra: 20000,
-      lta: 2500,
-      specialAllowance: 10000,
-      gratuityEmployerContribution: 2404,
-      pf: 6000,
-      professionalTax: 200,
-      incomeTax: 10000,
-      reimbursements: 3000,
-      grossPay: 82500,
-      netPay: 69300,
-      yearToDateGross: 495000,
-      yearToDateNet: 415100
-    }
-  },
-  'emp-002': {
-    employeeId: 'emp-002',
-    month: 'June 2026',
-    payslipFields: {
-      basicSalary: 42000,
-      hra: 16000,
-      lta: 2000,
-      specialAllowance: 8000,
-      gratuityEmployerContribution: 2020,
-      pf: 5040,
-      professionalTax: 200,
-      incomeTax: 5000,
-      reimbursements: 1500,
-      grossPay: 68000,
-      netPay: 59260,
-      yearToDateGross: 408000,
-      yearToDateNet: 355560
-    }
-  }
-};
-
 export const SESSIONS = {
   'user-token-123': { employeeId: 'emp-001', role: 'employee' },
   'user-token-456': { employeeId: 'emp-002', role: 'employee' },

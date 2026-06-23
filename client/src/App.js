@@ -61,7 +61,7 @@ function App() {
     }
 
     try {
-      setMessage('Uploading and running mock OCR...');
+      setMessage('Uploading and extracting payslip text...');
       const form = new FormData();
       form.append('file', selectedFile);
       const json = await apiRequest('/upload-payslip', { method: 'POST', body: form });
@@ -224,8 +224,8 @@ function App() {
               accept=".pdf,image/png,image/jpeg,image/webp"
               onChange={event => setSelectedFile(event.target.files?.[0] || null)}
             />
-            <button type="submit">Upload and run mock OCR</button>
-            <small>The file is held in memory for this demo and OCR values are simulated.</small>
+            <button type="submit">Upload and extract payslip</button>
+            <small>Text PDFs are parsed directly. PNG, JPEG, and WebP files use local Tesseract OCR.</small>
           </form>
 
           <article className="panel">
@@ -240,6 +240,7 @@ function App() {
                   </span>
                 </p>
                 <p>{Object.keys(document.ocrData.payslipFields).length} payslip fields extracted.</p>
+                <p className="muted">Method: {document.extractionMethod}{document.confidence !== null ? ` · confidence ${document.confidence}%` : ''}</p>
                 {document.validation.missingFields.length > 0 && <p>Missing: {document.validation.missingFields.join(', ')}</p>}
                 {document.validation.inconsistencies.length > 0 && <p>Inconsistent fields: {document.validation.inconsistencies.map(item => item.field).join(', ')}</p>}
               </>
@@ -334,7 +335,7 @@ function App() {
       </section>
 
       <footer>
-        Demo only: simulated identity, payroll, OCR, and simplified tax assumptions. Sensitive data is scoped to the signed-in employee.
+        Demo only: simulated identity and payroll with real local document extraction and simplified tax assumptions.
       </footer>
     </main>
   );

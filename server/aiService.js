@@ -50,6 +50,8 @@ export function buildPrompt({ payroll, document, comparison }, question) {
     ? JSON.stringify({
         documentId: document.documentId,
         fileName: document.originalName,
+        extractionMethod: document.extractionMethod,
+        extractedText: document.extractedText,
         ocrFields: document.ocrData.payslipFields,
         validation: document.validation
       }, null, 2)

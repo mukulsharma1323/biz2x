@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import app from '../app.js';
 import { AUDIT_LOG, mockPayrollHistory } from '../data.js';
-import { clearUploadedDocuments, validateOcr } from '../documentService.js';
+import {
+  clearUploadedDocuments,
+  parsePayslipText,
+  saveExtractedPayslip,
+  validateOcr
+} from '../documentService.js';
 import { calculatePayroll, getLatestPayroll, simulateTaxSaving } from '../payrollService.js';
 import { buildPrompt } from '../aiService.js';
 
@@ -80,6 +85,30 @@ test('OCR validation reports missing and inconsistent payslip fields', () => {
   });
 });
 
+test('parses supported payroll fields from real extracted payslip text', () => {
+  const parsed = parsePayslipText(`
+    Salary Month: June 2026
+    Basic Salary: 50,000
+    HRA: 20,000
+    LTA: 2,500
+    Special Allowance: 10,000
+    Provident Fund: 6,000
+    Professional Tax: 200
+    Income Tax / TDS: 10,000
+    Reimbursements: 3,000
+    Gross Pay: 82,500
+    Net Pay: 69,300
+    YTD Gross: 4,95,000
+    YTD Net: 4,15,100
+  `);
+
+  assert.equal(parsed.month, 'June 2026');
+  assert.equal(parsed.payslipFields.basicSalary, 50000);
+  assert.equal(parsed.payslipFields.hra, 20000);
+  assert.equal(parsed.payslipFields.netPay, 69300);
+  assert.equal(parsed.payslipFields.yearToDateGross, 495000);
+});
+
 test('requires an owned upload before OCR-grounded questions', async () => {
   const response = await request(app)
     .post('/api/query')
@@ -90,18 +119,26 @@ test('requires an owned upload before OCR-grounded questions', async () => {
   assert.match(response.body.error, /upload/i);
 });
 
-test('accepts supported payslips, cites the owned document, and prevents cross-user access', async () => {
-  const upload = await request(app)
-    .post('/api/upload-payslip')
-    .set('authorization', employeeOneToken)
-    .attach('file', Buffer.from('%PDF-1.4 mock payslip'), {
-      filename: 'june-payslip.pdf',
-      contentType: 'application/pdf'
-    });
-
-  assert.equal(upload.status, 201);
-  assert.equal(upload.body.document.ownerEmployeeId, 'emp-001');
-  assert.equal(upload.body.document.validation.status, 'matched');
+test('cites the owned extracted document and prevents cross-user access', async () => {
+  const payroll = getLatestPayroll('emp-001');
+  const document = saveExtractedPayslip(
+    'emp-001',
+    { originalname: 'june-payslip.pdf', mimetype: 'application/pdf' },
+    payroll,
+    `Salary Month: June 2026
+Basic Salary: 50000
+HRA: 20000
+LTA: 2500
+Special Allowance: 10000
+PF: 6000
+Professional Tax: 200
+Income Tax: 10000
+Reimbursements: 3000
+Gross Pay: 82500
+Net Pay: 69300`
+  );
+  assert.equal(document.ownerEmployeeId, 'emp-001');
+  assert.equal(document.validation.status, 'matched');
 
   const employeeTwoDocument = await request(app)
     .get('/api/payslip')

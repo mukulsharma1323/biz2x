@@ -7,8 +7,8 @@ AUTH_TOKEN=user-token-123
 echo "1. Payroll summary"
 curl -sS -H "authorization: $AUTH_TOKEN" "$API_BASE/payroll" | python3 -m json.tool
 
-echo "\n2. Payslip upload (mock OCR)"
-curl -sS -H "authorization: $AUTH_TOKEN" -F "file=@../README.md;filename=sample-payslip.pdf;type=application/pdf" "$API_BASE/upload-payslip" | python3 -m json.tool
+echo "\n2. Payslip upload"
+echo "Use the web UI with a real text PDF or payslip image to verify extraction."
 
 echo "\n3. Proof checklist"
 curl -sS -H "authorization: $AUTH_TOKEN" "$API_BASE/proof-checklist" | python3 -m json.tool

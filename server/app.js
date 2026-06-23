@@ -14,7 +14,7 @@ import {
   getSafeEmployeeDirectory,
   simulateTaxSaving
 } from './payrollService.js';
-import { getEmployeePayslip, saveMockPayslip } from './documentService.js';
+import { getEmployeePayslip, processPayslip } from './documentService.js';
 import { buildPrompt, localGroundedAnswer, selectSources } from './aiService.js';
 
 dotenv.config();
@@ -98,22 +98,27 @@ app.post('/api/tax-simulation', requireAuth, requireEmployee, (req, res) => {
   });
 });
 
-app.post('/api/upload-payslip', requireAuth, requireEmployee, upload.single('file'), (req, res) => {
+app.post('/api/upload-payslip', requireAuth, requireEmployee, upload.single('file'), async (req, res, next) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
   const payroll = latestPayrollOr404(req, res);
   if (!payroll) return;
 
-  const document = saveMockPayslip(req.user.employeeId, req.file, payroll);
-  recordAudit(req, 'upload_payslip', {
-    documentId: document.documentId,
-    fileName: document.originalName,
-    validationStatus: document.validation.status
-  });
-  res.status(201).json({
-    message: 'Payslip uploaded and mock OCR completed',
-    document
-  });
+  try {
+    const document = await processPayslip(req.user.employeeId, req.file, payroll);
+    recordAudit(req, 'upload_payslip', {
+      documentId: document.documentId,
+      fileName: document.originalName,
+      extractionMethod: document.extractionMethod,
+      validationStatus: document.validation.status
+    });
+    res.status(201).json({
+      message: 'Payslip uploaded and text extraction completed',
+      document
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.get('/api/payslip', requireAuth, requireEmployee, (req, res) => {
@@ -144,9 +149,9 @@ app.post('/api/query', requireAuth, requireEmployee, async (req, res) => {
 
   try {
     let result;
-    if (llmApiKey) {
+    if (llmApiKey && process.env.LLM_URL) {
       const response = await axios.post(
-        process.env.LLM_URL || 'https://llm-wrapper-741152993481.asia-south1.run.app/llm/query',
+        process.env.LLM_URL,
         { prompt, metadata: { client: 'employee-portal' } },
         { headers: { Authorization: `Bearer ${llmApiKey}` }, timeout: 15000 }
       );
@@ -158,8 +163,9 @@ app.post('/api/query', requireAuth, requireEmployee, async (req, res) => {
       result = localGroundedAnswer(question, { payroll, document });
     }
 
-    recordAudit(req, 'query', { useOcr, usedMockAI: !llmApiKey });
-    res.json({ ...result, usedMockAI: !llmApiKey });
+    const usedMockAI = !(llmApiKey && process.env.LLM_URL);
+    recordAudit(req, 'query', { useOcr, usedMockAI });
+    res.json({ ...result, usedMockAI });
   } catch (error) {
     res.status(502).json({ error: 'AI service request failed', details: error.message });
   }
