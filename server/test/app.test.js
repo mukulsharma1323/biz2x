@@ -168,6 +168,19 @@ test('rejects unsupported upload types', async () => {
   assert.match(response.body.error, /only PDF/i);
 });
 
+test('rejects a file whose content does not match its declared image type', async () => {
+  const response = await request(app)
+    .post('/api/upload-payslip')
+    .set('authorization', employeeOneToken)
+    .attach('file', Buffer.from('not really a png'), {
+      filename: 'fake.png',
+      contentType: 'image/png'
+    });
+
+  assert.equal(response.status, 400);
+  assert.match(response.body.error, /does not match/i);
+});
+
 test('grounding prompt includes refusal, mismatch, source, and prompt-injection safeguards', () => {
   const payroll = getLatestPayroll('emp-001');
   const prompt = buildPrompt(

@@ -32,6 +32,25 @@ const comparableFields = [
   'netPay'
 ];
 
+function hasValidFileSignature(file) {
+  const buffer = file.buffer;
+  if (file.mimetype === 'application/pdf') {
+    return buffer.subarray(0, 5).toString() === '%PDF-';
+  }
+  if (file.mimetype === 'image/png') {
+    return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
+  if (file.mimetype === 'image/jpeg') {
+    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (file.mimetype === 'image/webp') {
+    return buffer.length >= 12
+      && buffer.subarray(0, 4).toString() === 'RIFF'
+      && buffer.subarray(8, 12).toString() === 'WEBP';
+  }
+  return false;
+}
+
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -85,6 +104,10 @@ export function parsePayslipText(rawText) {
 }
 
 async function extractPayslipText(file) {
+  if (!hasValidFileSignature(file)) {
+    throw new Error('File content does not match the declared PDF or image type');
+  }
+
   if (file.mimetype === 'application/pdf') {
     const result = await pdf(file.buffer);
     const text = result.text?.trim();
