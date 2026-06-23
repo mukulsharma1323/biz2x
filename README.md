@@ -1,6 +1,6 @@
 # Personalized Financial Wellness & Tax AI Agent
 
-An interview-friendly full-stack prototype that helps employees understand salary components, payslip deductions, reimbursements, year-to-date values, missing investment proofs, and simplified Section 80C savings.
+A full-stack prototype that helps employees understand salary components, payslip deductions, reimbursements, year-to-date values, missing investment proofs, and simplified Section 80C savings.
 
 The project intentionally stays small: React UI, Express API, mocked payroll data, real local PDF/image text extraction, in-memory document ownership, and an optional external LLM. When no LLM is configured, a local grounded assistant keeps the complete demo usable.
 
