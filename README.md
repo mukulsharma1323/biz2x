@@ -4,6 +4,10 @@ An interview-friendly full-stack prototype that helps employees understand salar
 
 The project intentionally stays small: React UI, Express API, mocked payroll data, real local PDF/image text extraction, in-memory document ownership, and an optional external LLM. When no LLM is configured, a local grounded assistant keeps the complete demo usable.
 
+## UI preview
+
+![Financial Wellness and Tax Assistant dashboard](docs/financial-wellness-dashboard.png)
+
 ## What is covered
 
 - Employee-specific payroll summary and monthly salary breakup
