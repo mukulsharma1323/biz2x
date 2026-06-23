@@ -8,8 +8,7 @@ echo "1. Payroll summary"
 curl -sS -H "authorization: $AUTH_TOKEN" "$API_BASE/payroll" | python3 -m json.tool
 
 echo "\n2. Payslip upload (mock OCR)"
-# Use any local file path here if you want to test actual upload behavior.
-# curl -sS -H "authorization: $AUTH_TOKEN" -F "file=@/path/to/pay-slip.pdf" "$API_BASE/upload-payslip" | python3 -m json.tool
+curl -sS -H "authorization: $AUTH_TOKEN" -F "file=@../README.md;filename=sample-payslip.pdf;type=application/pdf" "$API_BASE/upload-payslip" | python3 -m json.tool
 
 echo "\n3. Proof checklist"
 curl -sS -H "authorization: $AUTH_TOKEN" "$API_BASE/proof-checklist" | python3 -m json.tool
